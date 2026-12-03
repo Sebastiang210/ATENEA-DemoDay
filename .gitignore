@@ -1,0 +1,8 @@
+__pycache__/
+Entrega/
+*.mp4
+*.pdf
+*.png
+Ficha_Tecnica_ATENEA.txt
+demo_salida.txt
+demo_traza.jsonl

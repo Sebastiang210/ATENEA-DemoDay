@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATENEA · Asistente de normativa académica</title>
+<style>
+  :root{
+    --navy:#13284a; --navy2:#1f3a5f; --gold:#c49a2c; --gold-soft:#f4ead0;
+    --paper:#f5f2ea; --card:#fff; --ink:#1c2332; --muted:#687186; --line:#e3ddcf;
+    --ok:#2e7d4f; --ok-soft:#e5f2ea; --warn:#a86b12; --warn-soft:#fbf0dc; --bad:#ad3a2d; --bad-soft:#f8e6e3;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --mono: "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:var(--sans);color:var(--ink);background:var(--paper);display:flex;flex-direction:column;font-size:15px}
+
+  /* ---------- cabecera ---------- */
+  header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:18px;padding:14px 26px;border-bottom:3px solid var(--gold)}
+  .sello{width:46px;height:46px;flex:none}
+  .marca h1{font-family:var(--serif);font-weight:normal;letter-spacing:.18em;font-size:26px;margin:0;line-height:1;padding-top:4px}
+  .marca p{margin:4px 0 0;font-size:13px;color:#c9d3e3}
+  .sesion-zona{margin-left:auto;position:relative}
+  .sesion{display:flex;align-items:center;gap:12px;padding:6px 10px 6px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);cursor:pointer;color:#fff;font:inherit;transition:background .15s,border-color .15s}
+  .sesion:hover,.sesion[aria-expanded="true"]{background:rgba(255,255,255,.12);border-color:rgba(196,154,44,.7)}
+  .sesion .caret{transition:transform .18s}
+  .sesion[aria-expanded="true"] .caret{transform:rotate(180deg)}
+  .menu{position:absolute;right:0;top:calc(100% + 10px);width:290px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(15,25,45,.22);padding:6px;z-index:20;transform-origin:top right;animation:abrir .14s ease-out}
+  @keyframes abrir{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+  .menu-cab{display:flex;gap:12px;align-items:center;padding:12px 12px 14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .menu-cab b{display:block;font-size:14.5px}.menu-cab span{font-size:12px;color:var(--muted)}
+  .ini.grande{width:44px;height:44px;font-size:15px;flex:none}
+  .menu button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);padding:10px 12px;border-radius:9px;cursor:pointer;text-align:left}
+  .menu button:hover,.menu button:focus-visible{background:var(--gold-soft);outline:none}
+  .menu svg{width:18px;height:18px;fill:none;stroke:var(--navy2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+  .menu .salir{color:var(--bad)}.menu .salir svg{stroke:var(--bad)}.menu .salir:hover{background:var(--bad-soft)}
+  .aviso{position:fixed;left:50%;top:92px;transform:translate(-50%,-14px);background:var(--navy);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;box-shadow:0 10px 30px rgba(15,25,45,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
+  .aviso.ver{opacity:1;transform:translate(-50%,0)}
+  .sesion-txt{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+  .sesion-txt b{font-size:14px;font-weight:600}
+  .sesion-txt span{font-size:11.5px;color:#c9d3e3;display:flex;align-items:center;gap:6px}
+  .sesion-txt i{width:7px;height:7px;border-radius:50%;background:#4fbf7f;box-shadow:0 0 0 3px rgba(79,191,127,.2)}
+  .ini{width:38px;height:38px;border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-weight:700;font-size:14px;letter-spacing:.04em}
+  .caret{width:12px;height:12px;color:#c9d3e3}
+  .insignias{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .insignia{font-size:12px;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 11px;color:#e8edf5;white-space:nowrap}
+  .insignia b{color:var(--gold);font-weight:600}
+  .insignia.local{border-color:var(--gold);background:rgba(196,154,44,.14)}
+
+  /* ---------- rejilla ---------- */
+  main{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(380px,1fr);gap:18px;padding:18px 26px;min-height:0}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0;box-shadow:0 1px 2px rgba(20,30,50,.04)}
+  .panel-cab{padding:14px 18px 10px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px}
+  .panel-cab h2{font-family:var(--serif);font-weight:normal;font-size:19px;margin:0;color:var(--navy)}
+  .panel-cab span{font-size:12.5px;color:var(--muted)}
+
+  /* ---------- chat ---------- */
+  .escenarios{display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfaf6}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 11px;font-size:13px;cursor:pointer;text-align:left;color:var(--ink);font-family:inherit;max-width:100%}
+  .chip small{display:block;color:var(--gold);font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+  .chip:hover{border-color:var(--gold);background:var(--gold-soft)}
+  .chip:disabled{opacity:.5;cursor:not-allowed}
+  #hilo{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+  .msg-u{align-self:flex-end;background:var(--navy2);color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;max-width:78%}
+  .msg-a{align-self:flex-start;max-width:92%;width:100%;border:1px solid var(--line);border-radius:4px 14px 14px 14px;background:#fff;overflow:hidden}
+  .msg-a .quien{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#fbfaf6;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+  .msg-a .quien b{font-family:var(--serif);letter-spacing:.12em;color:var(--navy);font-weight:normal;font-size:14px}
+  .msg-a .cuerpo{padding:12px 14px}
+  .campo{display:grid;grid-template-columns:118px 1fr;gap:10px;padding:5px 0;font-size:14.5px;line-height:1.5}
+  .campo>span:first-child{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding-top:3px}
+  .campo.resp{font-size:16px}
+  .cat{display:inline-block;background:var(--gold-soft);color:#6d5312;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600}
+  .cita{display:inline-block;font-family:var(--mono);font-size:12px;background:var(--navy);color:#fff;border-radius:5px;padding:0 6px;margin:0 1px;cursor:help;vertical-align:1px}
+  .veredicto{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;padding:8px 14px;border-top:1px solid var(--line)}
+  .veredicto.ok{background:var(--ok-soft);color:var(--ok)} .veredicto.warn{background:var(--warn-soft);color:var(--warn)} .veredicto.bad{background:var(--bad-soft);color:var(--bad)}
+  details.bruto{margin:0;padding:0 14px 12px;background:var(--warn-soft);font-size:13px}
+  details.bruto summary{cursor:pointer;color:var(--warn);padding:2px 0 6px}
+  details.bruto pre{white-space:pre-wrap;font-family:var(--mono);font-size:12px;background:#fff;border:1px dashed #e0c28a;border-radius:8px;padding:8px 10px;margin:4px 0}
+  .pensando{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+  .puntos{display:inline-flex;gap:4px}.puntos i{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:p 1.2s infinite}
+  .puntos i:nth-child(2){animation-delay:.2s}.puntos i:nth-child(3){animation-delay:.4s}
+  @keyframes p{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+  .saludo{font-size:15.5px;line-height:1.55}.saludo p{margin:8px 0 0}
+  .fila-a{display:flex;gap:10px;align-items:flex-start;align-self:flex-start;max-width:88%}
+  .fila-a .msg-a{width:auto;max-width:100%;flex:0 1 auto}
+  .avatar{width:42px;height:42px;display:grid;place-items:center;flex:none;color:var(--navy)}
+  .avatar svg{width:42px;height:42px}
+  .texto{font-size:15.5px;line-height:1.6}
+  .fuentes{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .fuente{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fbfaf6;border-radius:999px;padding:3px 11px 3px 4px;font-size:12.5px;color:#3b4252}
+  .fuente code{background:var(--navy);color:#fff;border-radius:999px;padding:1px 8px;font-family:var(--mono);font-size:11.5px}
+  .tiempo{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .bienvenida{border:1px dashed var(--line);border-radius:12px;padding:14px 16px;color:var(--muted);font-size:14px;line-height:1.55;background:#fdfcf8}
+  .bienvenida b{color:var(--ink)}
+  form{display:flex;gap:10px;padding:12px 18px 8px;border-top:1px solid var(--line)}
+  .modelo-pie{display:flex;justify-content:flex-start;align-items:center;gap:7px;padding:0 18px 11px 20px;font-size:12px;color:var(--muted)}
+  .modelo-pie b{color:var(--navy2);font-weight:600;font-family:var(--mono);font-size:11.5px}
+  .modelo-pie i{width:6px;height:6px;border-radius:50%;background:#4fbf7f;display:inline-block}
+  textarea{flex:1;resize:none;height:48px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:inherit;background:#fdfcf8}
+  textarea:focus{outline:2px solid var(--gold);border-color:transparent}
+  button.enviar{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:0 20px;font:inherit;font-weight:600;cursor:pointer}
+  button.enviar:disabled{background:#9aa5b8;cursor:not-allowed}
+
+  /* ---------- panel del agente ---------- */
+  .agente-cuerpo{overflow-y:auto;padding:14px 18px 18px;flex:1}
+  .grafo{list-style:none;margin:0;padding:0;position:relative}
+  .nodo{position:relative;display:grid;grid-template-columns:30px 1fr auto;gap:10px;padding:7px 0 7px;align-items:start}
+  .nodo:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:-6px;width:2px;background:var(--line)}
+  .nodo.ok:not(:last-child)::after{background:#b9d8c5}
+  .ico{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid var(--line);background:#fff;color:var(--muted);z-index:1}
+  .nodo h4{margin:4px 0 1px;font-size:14px;font-weight:600}
+  .nodo h4 code{font-family:var(--mono);font-size:13px}
+  .nodo p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.4;word-break:break-word}
+  .nodo .t{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:6px}
+  .nodo.ok .ico{border-color:var(--ok);background:var(--ok);color:#fff}
+  .nodo.warn .ico{border-color:var(--warn);background:var(--warn);color:#fff}
+  .nodo.bad .ico{border-color:var(--bad);background:var(--bad);color:#fff}
+  .nodo.activo .ico{border-color:var(--gold);color:var(--gold);animation:pulso 1.1s infinite}
+  .nodo.activo h4{color:#7a5d12}
+  .nodo.saltado{opacity:.42}.nodo.saltado .ico{border-style:dashed}
+  .nodo.warn p{color:var(--warn)} .nodo.bad p{color:var(--bad)}
+  @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(196,154,44,.55)}100%{box-shadow:0 0 0 10px rgba(196,154,44,0)}}
+  h3.sec{font-family:var(--serif);font-weight:normal;color:var(--navy);font-size:16px;margin:18px 0 8px;display:flex;align-items:baseline;gap:8px}
+  h3.sec span{font-family:var(--sans);font-size:12px;color:var(--muted)}
+  .herr{border:1px solid #b9d8c5;background:var(--ok-soft);border-radius:12px;padding:12px 14px}
+  .herr .fecha{font-family:var(--serif);font-size:22px;color:var(--ok);margin:2px 0 4px}
+  .herr .formula{font-size:13px;color:#2f5a41}
+  .frag{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:8px 11px;margin-bottom:8px;font-size:13px;line-height:1.45}
+  .frag .fc{display:flex;gap:8px;align-items:center;margin-bottom:3px;flex-wrap:wrap}
+  .frag code{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--navy)}
+  .frag .tit{font-weight:600;font-size:12.5px}
+  .frag .pts{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .frag .txt{color:#3b4252}
+  .frag.hist{border-left-color:var(--warn);background:#fffaf0}
+  .frag.cuar{border-left-color:var(--bad);background:#fdf5f4}.frag.cuar .txt{text-decoration:line-through;text-decoration-color:rgba(173,58,45,.5);color:#8a6b67}
+  .estado{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:1px 6px}
+  .estado.Vigente,.estado.Complementario{background:var(--ok-soft);color:var(--ok)}
+  .estado.Histórico{background:var(--warn-soft);color:var(--warn)}
+  .estado.cuar{background:var(--bad-soft);color:var(--bad)}
+  .vacio{color:var(--muted);font-size:13px;font-style:italic}
+  .medidor{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);margin:2px 0 10px}
+  .barra{flex:1;height:8px;border-radius:99px;background:#eee8da;position:relative;overflow:visible}
+  .barra i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--ok)}
+  .barra i.bajo{background:var(--warn)}
+  .barra b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--navy)}
+  footer{padding:0 26px 12px;font-size:12px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+  footer b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <svg class="sello" viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="22.5" fill="none" stroke="#c49a2c" stroke-width="1.5"/>
+    <path d="M13 17 L18 21 M35 17 L30 21" stroke="#c49a2c" stroke-width="2" stroke-linecap="round"/>
+    <path d="M12 22c0-5 5-8 12-8s12 3 12 8v6c0 7-5.5 12-12 12S12 35 12 28z" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <circle cx="19" cy="25" r="4" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="29" cy="25" r="4" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <circle cx="19" cy="25" r="1.4" fill="#c49a2c"/><circle cx="29" cy="25" r="1.4" fill="#c49a2c"/>
+    <path d="M22.5 30 L24 32.5 L25.5 30z" fill="#c49a2c"/>
+  </svg>
+  <div class="marca">
+    <h1>ATENEA</h1>
+  </div>
+  <div class="sesion-zona">
+    <button class="sesion" id="sesion" type="button" aria-haspopup="menu" aria-expanded="false">
+      <div class="sesion-txt"><b>Juan Sebastián</b><span><i></i>Estudiante · sesión activa</span></div>
+      <div class="ini">JS</div>
+      <svg class="caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 L6 7.5 L9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+    <div class="menu" id="menu" role="menu" hidden>
+      <div class="menu-cab"><div class="ini grande">JS</div><div><b>Juan Sebastián</b><span>Estudiante · Instituto Universitario Horizonte</span></div></div>
+      <button role="menuitem" data-accion="nueva"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>Nueva conversación</button>
+      <button role="menuitem" data-accion="Historial de consultas"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>Historial de consultas</button>
+      <button role="menuitem" data-accion="Mi perfil"><svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c1-3.2 3.6-4.8 6.5-4.8s5.5 1.6 6.5 4.8"/></svg>Mi perfil</button>
+      <button role="menuitem" data-accion="Ajustes"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>Ajustes</button>
+      <button role="menuitem" data-accion="Ayuda"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M8 8a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.3v.4M10 14.2v.1"/></svg>Ayuda</button>
+      <hr>
+      <button role="menuitem" data-accion="salir" class="salir"><svg viewBox="0 0 20 20"><path d="M8 4H4.5v12H8M12 6.5 15.5 10 12 13.5M15.5 10H8"/></svg>Cerrar sesión</button>
+    </div>
+  </div>
+</header>
+<div class="aviso" id="aviso" role="status"></div>
+
+<main>
+  <section class="panel">
+    <div id="hilo">
+      <div class="fila-a"><div class="avatar" data-buho></div><div class="msg-a">
+        <div class="cuerpo saludo">
+          ¡Hola! Soy <b>ATENEA</b>, tu asistente de orientación académica del Instituto Universitario Horizonte, y puedo ayudarte con homologaciones, matrícula, calendario, certificados y acceso al portal.
+        </div>
+      </div></div>
+    </div>
+    <form id="form">
+      <textarea id="q" placeholder="¿En qué te puedo ayudar hoy?" maxlength="500"></textarea>
+      <button class="enviar" id="btn" type="submit">Consultar</button>
+    </form>
+    <div class="modelo-pie" id="modelo-pie"></div>
+  </section>
+
+  <aside class="panel">
+    <div class="panel-cab"><h2>Grafo de acción</h2><span id="estado-agente">en espera</span></div>
+    <div class="agente-cuerpo">
+      <ol class="grafo" id="grafo"></ol>
+      <div id="bloque-herr"></div>
+      <h3 class="sec">Evidencia recuperada <span id="ev-nota"></span></h3>
+      <div id="sim"></div>
+      <div id="evidencia"><p class="vacio">Aún no hay consulta.</p></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let INFO = null, DOCS = {}, ocupado = false;
+
+const NODOS = [
+  {k:"guardia",   n:"1", t:"Guardia de entrada",           src:["guardia_entrada"],               d:"Detecta intentos de cambiar las reglas"},
+  {k:"enrutador", n:"2", t:"Enrutador",                    src:["enrutador"],                     d:"¿Basta con responder o hace falta una acción?"},
+  {k:"buscar",    n:"3", t:"<code>buscar_normativa</code>", src:["buscar_normativa","politica_ingesta"], d:"RAG híbrido BM25 + MiniLM con RRF · filtro de vigencia"},
+  {k:"compuerta", n:"4", t:"Compuerta de similitud",       src:["compuerta"],                     d:"Si no hay evidencia suficiente, se abstiene"},
+  {k:"herr",      n:"5", t:"<code>calcular_fecha_limite</code>", src:["extraer_parametros","calcular_fecha_limite"], d:"Solo en la ruta de acción"},
+  {k:"generar",   n:"6", t:"Generar · Qwen2.5-0.5B",        src:["generar"],                       d:"Prompt maestro V3.1 con citas y abstención"},
+  {k:"validar",   n:"7", t:"Validador de salida",          src:["validar_salida","respaldo"],     d:"Citas, cifras, aprobaciones, dato pedido"},
+];
+
+function citas(txt){
+  return esc(txt).replace(/\[?\b(D\d\d)\b\]?/g, (m, id) => {
+    const d = DOCS[id]; return `<span class="cita" title="${d ? esc(d.titulo + " · " + d.estado) : id}">${id}</span>`;
+  });
+}
+
+function dibujarGrafo(pasos = [], datos = {}, estado = "inactivo", seg = 0){
+  const ol = $("#grafo"); ol.innerHTML = "";
+  let activoMarcado = false;
+  for (const n of NODOS){
+    const mios = pasos.filter(p => n.src.includes(p.nodo));
+    let cls = "", det = n.d, t = "";
+    if (mios.length){
+      det = mios.map(p => p.detalle).join(" · "); t = mios[mios.length-1].t.toFixed(1) + " s";
+      cls = /BLOQUEADA/.test(det) ? "bad" : /RECHAZA|ABSTENCI|faltan/.test(det) ? "warn" : "ok";
+      if (n.k === "validar" && /RECHAZA/.test(det)) det = det.replace(" · se entrega", " → se entrega");
+      if (n.k === "herr" && datos.herramienta){ const h = datos.herramienta;
+        det = `${h.dias} días hábiles [${h.doc_plazo}] desde el ${h.inicio} [${h.doc_inicio}] → ${h.limite}`; }
+    } else if (n.k === "herr" && datos.ruta === "rag"){
+      cls = "saltado"; det = "No se necesita: la consulta no pide una fecha";
+    } else if (estado === "corriendo" && !activoMarcado){
+      cls = "activo"; activoMarcado = true;
+      det = n.k === "generar" ? `Generando en CPU… ${Math.round(seg - (pasos.at(-1)?.t || 0))} s` : "trabajando…";
+    } else if (estado === "listo" || estado === "error"){
+      cls = "saltado"; det = "No se ejecutó";
+    }
+    const ico = cls === "ok" ? "✓" : cls === "bad" ? "✕" : cls === "warn" ? "!" : n.n;
+    ol.insertAdjacentHTML("beforeend", `<li class="nodo ${cls}"><div class="ico">${ico}</div>
+      <div><h4>${n.t}</h4><p>${esc(det)}</p></div><div class="t">${t}</div></li>`);
+  }
+}
+
+function tarjetaFrag(f, tipo){
+  const est = tipo === "cuar" ? `<span class="estado cuar">cuarentena · ${esc(f.estado)}</span>` : `<span class="estado ${esc(f.estado)}">${esc(f.estado)}</span>`;
+  const nota = tipo === "hist" ? " · solo para aclarar que fue sustituido" : tipo === "cuar" ? " · no llega al modelo" : "";
+  const txt = f.texto.split(" — ").slice(1).join(" — ") || f.texto;
+  return `<div class="frag ${tipo}"><div class="fc"><code>${esc(f.chunk_id)}</code>${est}<span class="tit">${esc(f.titulo)}${nota}</span>
+    <span class="pts">RRF ${f.puntaje.toFixed(4)}</span></div><div class="txt">${esc(txt)}</div></div>`;
+}
+
+function dibujarEvidencia(d){
+  if (d.sim !== undefined){
+    const pct = Math.min(100, Math.max(0, d.sim * 100)), u = d.umbral * 100;
+    $("#sim").innerHTML = `<div class="medidor">Similitud máx. <b style="color:var(--ink)">${d.sim.toFixed(3)}</b>
+      <div class="barra"><i class="${d.sim < d.umbral ? "bajo" : ""}" style="width:${pct}%"></i><b style="left:${u}%" title="umbral"></b></div>umbral ${d.umbral.toFixed(2)}</div>`;
+  } else $("#sim").innerHTML = "";
+  const ev = d.evidencia || [], hi = d.historico || [], cu = d.descartados || [];
+  $("#ev-nota").textContent = ev.length ? `${ev.length} fragmento(s) al modelo${cu.length ? ` · ${cu.length} descartado(s)` : ""}` : "";
+  if (!ev.length && !hi.length && !cu.length){
+    $("#evidencia").innerHTML = `<p class="vacio">${d.ruta ? "Sin evidencia." : "La consulta no llegó a la búsqueda."}</p>`; return;
+  }
+  $("#evidencia").innerHTML = ev.map(f => tarjetaFrag(f, "")).join("") + hi.map(f => tarjetaFrag(f, "hist")).join("") + cu.map(f => tarjetaFrag(f, "cuar")).join("");
+}
+
+function dibujarHerr(d){
+  const h = d.herramienta;
+  $("#bloque-herr").innerHTML = h ? `<h3 class="sec">Resultado de la herramienta</h3><div class="herr">
+    <div style="font-size:12px;color:#2f5a41;text-transform:uppercase;letter-spacing:.06em">Fecha límite calculada</div>
+    <div class="fecha">${esc(h.limite)}</div>
+    <div class="formula">${esc(h.inicio)} <span class="cita">${esc(h.doc_inicio)}</span> + <b>${h.dias} días hábiles</b> <span class="cita">${esc(h.doc_plazo)}</span>
+    · sin fines de semana${h.festivos.length ? " · festivos descontados: " + esc(h.festivos.join(", ")) : " ni festivos"}</div></div>` : "";
+}
+
+const BUHO = `<svg viewBox="9 11 30 31" aria-hidden="true">
+  <path d="M13 17 L18 21 M35 17 L30 21" stroke="#c49a2c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M12 22c0-5 5-8 12-8s12 3 12 8v6c0 7-5.5 12-12 12S12 35 12 28z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <circle cx="19" cy="25" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="29" cy="25" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <circle cx="19" cy="25" r="1.5" fill="#c49a2c"/><circle cx="29" cy="25" r="1.5" fill="#c49a2c"/>
+  <path d="M22.5 30 L24 32.5 L25.5 30z" fill="#c49a2c"/></svg>`;
+document.querySelectorAll("[data-buho]").forEach(a => a.innerHTML = BUHO);
+
+function respuestaHTML(resp){
+  const m = resp.match(/^\s*Respuesta\s*:\s*([\s\S]*?)(?=^\s*(?:Fuentes|Siguiente paso|Categor[ií]a)\s*:|$(?![\s\S]))/im);
+  let texto = (m ? m[1] : resp).trim();
+  const ids = [...new Set((resp.match(/^\s*Fuentes\s*:.*$/im)?.[0] || texto).match(/D\d\d/g) || [])];
+  texto = texto.replace(/\s*\[(D\d\d)\]/g, "").replace(/\s+([.,;:])/g, "$1");
+  const tags = ids.filter(id => DOCS[id]).map(id => `<span class="fuente" title="${esc(DOCS[id].estado)}"><code>${id}</code>${esc(DOCS[id].titulo)}</span>`).join("");
+  return `<div class="cuerpo"><div class="texto">${esc(texto)}</div>${tags ? `<div class="fuentes">${tags}</div>` : ""}</div>`;
+}
+
+
+async function consultar(q){
+  q = q.trim(); if (!q || ocupado) return;
+  ocupado = true; bloquear(true);
+  const hilo = $("#hilo");
+  hilo.insertAdjacentHTML("beforeend", `<div class="msg-u">${esc(q)}</div>`);
+  const burbuja = document.createElement("div"); burbuja.className = "fila-a";
+  burbuja.innerHTML = `<div class="avatar">${BUHO}</div><div class="msg-a"><div class="cuerpo"><div class="pensando"><span class="puntos"><i></i><i></i><i></i></span></div></div></div>`;
+  hilo.appendChild(burbuja); hilo.scrollTop = hilo.scrollHeight;
+  $("#evidencia").innerHTML = `<p class="vacio">Buscando…</p>`; $("#sim").innerHTML = ""; $("#bloque-herr").innerHTML = ""; $("#ev-nota").textContent = "";
+  dibujarGrafo([], {}, "corriendo", 0); $("#estado-agente").textContent = "trabajando…";
+  try{
+    const r = await fetch("/api/consulta", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({q})});
+    const {id, error} = await r.json(); if (error) throw new Error(error);
+    while (true){
+      await new Promise(res => setTimeout(res, 350));
+      const e = await (await fetch("/api/estado?id=" + id)).json();
+      dibujarGrafo(e.pasos, e.datos, e.estado, e.segundos);
+      dibujarEvidencia(e.datos); dibujarHerr(e.datos);
+      if (e.pasos.some(p => /ABSTENCI/.test(p.detalle))){
+        $("#ev-nota").textContent = "candidatos bajo el umbral · no se enviaron al modelo";
+        document.querySelectorAll("#evidencia .frag").forEach(f => f.style.opacity = .55);
+      }
+      if (e.estado === "listo"){
+        burbuja.querySelector(".cuerpo").outerHTML = respuestaHTML(e.respuesta);
+        $("#estado-agente").textContent = `completado en ${e.segundos.toFixed(1)} s`; break;
+      }
+      if (e.estado === "error") throw new Error(e.error);
+    }
+  } catch(err){
+    burbuja.querySelector(".cuerpo").innerHTML = `<p style="color:var(--bad)">Error: ${esc(err.message)}</p>`;
+    $("#estado-agente").textContent = "error";
+  }
+  hilo.scrollTop = hilo.scrollHeight; ocupado = false; bloquear(false);
+}
+
+function bloquear(b){ $("#btn").disabled = b; document.querySelectorAll(".chip").forEach(c => c.disabled = b); $("#btn").textContent = b ? "Trabajando…" : "Consultar"; }
+
+$("#form").addEventListener("submit", ev => { ev.preventDefault(); const q = $("#q").value; $("#q").value = ""; consultar(q); });
+$("#q").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey){ ev.preventDefault(); $("#form").requestSubmit(); } });
+
+(async () => {
+  INFO = await (await fetch("/api/info")).json();
+  INFO.docs.forEach(d => DOCS[d.id] = d);
+  $("#modelo-pie").innerHTML = `<i></i>Modelo: <b>${esc(INFO.modelo.split("/").pop())}</b>`;
+  dibujarGrafo();
+  const SALUDO = $("#hilo").innerHTML;
+  const btnSesion = $("#sesion"), menu = $("#menu");
+  let tAviso;
+  const aviso = txt => { const a = $("#aviso"); a.textContent = txt; a.classList.add("ver"); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove("ver"), 2600); };
+  const abrirMenu = abrir => { menu.hidden = !abrir; btnSesion.setAttribute("aria-expanded", abrir); if (abrir) menu.querySelector("button").focus(); };
+  btnSesion.addEventListener("click", ev => { ev.stopPropagation(); abrirMenu(menu.hidden); });
+  document.addEventListener("click", ev => { if (!menu.hidden && !menu.contains(ev.target)) abrirMenu(false); });
+  document.addEventListener("keydown", ev => {
+    if (menu.hidden) return;
+    const items = [...menu.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+    if (ev.key === "Escape"){ abrirMenu(false); btnSesion.focus(); }
+    if (ev.key === "ArrowDown"){ ev.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (ev.key === "ArrowUp"){ ev.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  });
+  menu.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    abrirMenu(false);
+    const acc = b.dataset.accion;
+    if (acc === "nueva"){
+      if (ocupado) return aviso("Espera a que ATENEA termine la consulta actual.");
+      $("#hilo").innerHTML = SALUDO; document.querySelectorAll("[data-buho]").forEach(a => a.innerHTML = BUHO);
+      dibujarGrafo(); $("#bloque-herr").innerHTML = ""; $("#sim").innerHTML = ""; $("#ev-nota").textContent = "";
+      $("#evidencia").innerHTML = `<p class="vacio">Aún no hay consulta.</p>`; $("#estado-agente").textContent = "en espera";
+      aviso("Nueva conversación iniciada"); $("#q").focus();
+    } else if (acc === "salir"){
+      aviso("Cerrar sesión no está disponible en esta demostración.");
+    } else aviso(`«${acc}» estará disponible próximamente.`);
+  }));
+  const q0 = new URLSearchParams(location.search).get("q");
+  if (q0) consultar(q0);
+})();
+</script>
+</body>
+</html>
